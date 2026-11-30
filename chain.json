@@ -1,31 +1,27 @@
 {
   "version": 2,
   "fingerprint": "299f9cf430e747d9",
-  "tested": "2026-11-23T16:32:25Z",
+  "tested": "2026-11-30T17:28:59Z",
   "chain": [
     "nvidia/nemotron-3.5-super-vl:free",
-    "particle-ai/particle-1:free"
+    "particle-ai/particle-1:free",
+    "baidu/ernie-5.5-flash-preview:free"
   ],
   "test": {
-    "started": "2026-11-23T16:30:05Z",
+    "started": "2026-11-30T17:27:42Z",
     "found": [
-      "inclusionai/ling-3.2-flash:free",
       "baidu/ernie-5.5-flash-preview:free",
       "liquid/lfm-3-1.7b:free",
       "particle-ai/particle-1:free",
-      "nvidia/nemotron-3.5-super-vl:free",
-      "dots-studio/dots-3-note-preview:free"
+      "nvidia/nemotron-3.5-super-vl:free"
     ],
     "tested": [
       "nvidia/nemotron-3.5-super-vl:free",
       "particle-ai/particle-1:free",
-      "liquid/lfm-3-1.7b:free",
-      "dots-studio/dots-3-note-preview:free"
+      "baidu/ernie-5.5-flash-preview:free",
+      "liquid/lfm-3-1.7b:free"
     ],
-    "left_out": [
-      "inclusionai/ling-3.2-flash:free",
-      "baidu/ernie-5.5-flash-preview:free"
-    ],
+    "left_out": [],
     "gone": [],
     "cases": [
       {
@@ -48,7 +44,7 @@
         "case": "synthesis",
         "outcome": "answered",
         "correct": true,
-        "seconds": 21.8,
+        "seconds": 3.75,
         "error_type": null
       },
       {
@@ -56,7 +52,7 @@
         "case": "audit-catches",
         "outcome": "answered",
         "correct": true,
-        "seconds": 19.6,
+        "seconds": 5.75,
         "error_type": null
       },
       {
@@ -64,31 +60,63 @@
         "case": "audit-passes",
         "outcome": "answered",
         "correct": true,
-        "seconds": 13.23,
+        "seconds": 0.96,
         "error_type": null
       },
       {
         "model": "particle-ai/particle-1:free",
         "case": "synthesis",
-        "outcome": "no_answer",
-        "correct": null,
-        "seconds": 0.38,
-        "error_type": "ProviderError"
+        "outcome": "answered",
+        "correct": true,
+        "seconds": 4.45,
+        "error_type": null
+      },
+      {
+        "model": "particle-ai/particle-1:free",
+        "case": "audit-catches",
+        "outcome": "answered",
+        "correct": true,
+        "seconds": 2.28,
+        "error_type": null
+      },
+      {
+        "model": "particle-ai/particle-1:free",
+        "case": "audit-passes",
+        "outcome": "answered",
+        "correct": true,
+        "seconds": 4.41,
+        "error_type": null
+      },
+      {
+        "model": "baidu/ernie-5.5-flash-preview:free",
+        "case": "synthesis",
+        "outcome": "answered",
+        "correct": true,
+        "seconds": 2.54,
+        "error_type": null
+      },
+      {
+        "model": "baidu/ernie-5.5-flash-preview:free",
+        "case": "audit-catches",
+        "outcome": "answered",
+        "correct": true,
+        "seconds": 2.61,
+        "error_type": null
+      },
+      {
+        "model": "baidu/ernie-5.5-flash-preview:free",
+        "case": "audit-passes",
+        "outcome": "answered",
+        "correct": true,
+        "seconds": 1.46,
+        "error_type": null
       },
       {
         "model": "liquid/lfm-3-1.7b:free",
         "case": "synthesis",
         "outcome": "no_answer",
         "correct": null,
-        "seconds": 20.26,
-        "error_type": "ProviderError"
-      },
-      {
-        "model": "dots-studio/dots-3-note-preview:free",
-        "case": "synthesis",
-        "outcome": "no_answer",
-        "correct": null,
-        "seconds": 59.48,
+        "seconds": 22.38,
         "error_type": "ProviderError"
       }
     ],
@@ -100,44 +128,40 @@
         "errors": {},
         "answered": 3,
         "correct": 3,
-        "median_seconds": 19.6,
-        "slowest_seconds": 21.8,
+        "median_seconds": 3.8,
+        "slowest_seconds": 5.8,
         "verdict": "passed",
         "why": "all_right",
         "placing": "kept"
       },
       {
         "model": "particle-ai/particle-1:free",
-        "calls": 1,
-        "no_answer": 1,
-        "errors": {
-          "ProviderError": 1
-        },
-        "answered": 0,
-        "correct": 0,
-        "median_seconds": null,
-        "slowest_seconds": null,
-        "verdict": "not_judged",
-        "why": "no_answers",
+        "calls": 3,
+        "no_answer": 0,
+        "errors": {},
+        "answered": 3,
+        "correct": 3,
+        "median_seconds": 4.4,
+        "slowest_seconds": 4.5,
+        "verdict": "passed",
+        "why": "all_right",
         "placing": "kept"
       },
       {
-        "model": "liquid/lfm-3-1.7b:free",
-        "calls": 1,
-        "no_answer": 1,
-        "errors": {
-          "ProviderError": 1
-        },
-        "answered": 0,
-        "correct": 0,
-        "median_seconds": null,
-        "slowest_seconds": null,
-        "verdict": "not_judged",
-        "why": "no_answers",
-        "placing": null
+        "model": "baidu/ernie-5.5-flash-preview:free",
+        "calls": 3,
+        "no_answer": 0,
+        "errors": {},
+        "answered": 3,
+        "correct": 3,
+        "median_seconds": 2.5,
+        "slowest_seconds": 2.6,
+        "verdict": "passed",
+        "why": "all_right",
+        "placing": "added"
       },
       {
-        "model": "dots-studio/dots-3-note-preview:free",
+        "model": "liquid/lfm-3-1.7b:free",
         "calls": 1,
         "no_answer": 1,
         "errors": {
@@ -156,15 +180,13 @@
       "nvidia/nemotron-3.5-super-vl:free",
       "particle-ai/particle-1:free"
     ],
-    "outcome": "unchanged",
-    "requests": 6
+    "outcome": "changed",
+    "requests": 10
   },
   "job": {
-    "checked": "2026-11-23T16:32:25Z",
+    "checked": "2026-11-30T17:28:59Z",
     "found": [
       "baidu/ernie-5.5-flash-preview:free",
-      "dots-studio/dots-3-note-preview:free",
-      "inclusionai/ling-3.2-flash:free",
       "liquid/lfm-3-1.7b:free",
       "nvidia/nemotron-3.5-super-vl:free",
       "particle-ai/particle-1:free"
@@ -174,7 +196,7 @@
   "by": {
     "repository": "nickdesjardins/autonomous-operation-marketing",
     "commit": "d7b6d5ae31746f2fd0126fe3150b741c52606bee",
-    "run": "https://github.com/nickdesjardins/autonomous-operation-marketing/actions/runs/45217123900"
+    "run": "https://github.com/nickdesjardins/autonomous-operation-marketing/actions/runs/46473502888"
   },
   "quality_failures": []
 }
