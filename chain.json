@@ -1,18 +1,16 @@
 {
   "version": 2,
   "fingerprint": "299f9cf430e747d9",
-  "tested": "2026-11-30T17:28:59Z",
+  "tested": "2026-12-02T00:24:52Z",
   "chain": [
     "nvidia/nemotron-3.5-super-vl:free",
-    "particle-ai/particle-1:free",
     "baidu/ernie-5.5-flash-preview:free"
   ],
   "test": {
-    "started": "2026-11-30T17:27:42Z",
+    "started": "2026-12-02T00:23:54Z",
     "found": [
       "baidu/ernie-5.5-flash-preview:free",
       "liquid/lfm-3-1.7b:free",
-      "particle-ai/particle-1:free",
       "nvidia/nemotron-3.5-super-vl:free"
     ],
     "tested": [
@@ -22,7 +20,9 @@
       "liquid/lfm-3-1.7b:free"
     ],
     "left_out": [],
-    "gone": [],
+    "gone": [
+      "particle-ai/particle-1:free"
+    ],
     "cases": [
       {
         "id": "synthesis",
@@ -44,7 +44,7 @@
         "case": "synthesis",
         "outcome": "answered",
         "correct": true,
-        "seconds": 3.75,
+        "seconds": 4.01,
         "error_type": null
       },
       {
@@ -52,7 +52,7 @@
         "case": "audit-catches",
         "outcome": "answered",
         "correct": true,
-        "seconds": 5.75,
+        "seconds": 5.08,
         "error_type": null
       },
       {
@@ -60,39 +60,23 @@
         "case": "audit-passes",
         "outcome": "answered",
         "correct": true,
-        "seconds": 0.96,
+        "seconds": 1.13,
         "error_type": null
       },
       {
         "model": "particle-ai/particle-1:free",
         "case": "synthesis",
-        "outcome": "answered",
-        "correct": true,
-        "seconds": 4.45,
-        "error_type": null
-      },
-      {
-        "model": "particle-ai/particle-1:free",
-        "case": "audit-catches",
-        "outcome": "answered",
-        "correct": true,
-        "seconds": 2.28,
-        "error_type": null
-      },
-      {
-        "model": "particle-ai/particle-1:free",
-        "case": "audit-passes",
-        "outcome": "answered",
-        "correct": true,
-        "seconds": 4.41,
-        "error_type": null
+        "outcome": "no_answer",
+        "correct": null,
+        "seconds": 0.16,
+        "error_type": "ProviderError"
       },
       {
         "model": "baidu/ernie-5.5-flash-preview:free",
         "case": "synthesis",
         "outcome": "answered",
         "correct": true,
-        "seconds": 2.54,
+        "seconds": 2.7,
         "error_type": null
       },
       {
@@ -100,7 +84,7 @@
         "case": "audit-catches",
         "outcome": "answered",
         "correct": true,
-        "seconds": 2.61,
+        "seconds": 3.21,
         "error_type": null
       },
       {
@@ -108,7 +92,7 @@
         "case": "audit-passes",
         "outcome": "answered",
         "correct": true,
-        "seconds": 1.46,
+        "seconds": 1.2,
         "error_type": null
       },
       {
@@ -116,7 +100,7 @@
         "case": "synthesis",
         "outcome": "no_answer",
         "correct": null,
-        "seconds": 22.38,
+        "seconds": 15.88,
         "error_type": "ProviderError"
       }
     ],
@@ -128,24 +112,26 @@
         "errors": {},
         "answered": 3,
         "correct": 3,
-        "median_seconds": 3.8,
-        "slowest_seconds": 5.8,
+        "median_seconds": 4.0,
+        "slowest_seconds": 5.1,
         "verdict": "passed",
         "why": "all_right",
         "placing": "kept"
       },
       {
         "model": "particle-ai/particle-1:free",
-        "calls": 3,
-        "no_answer": 0,
-        "errors": {},
-        "answered": 3,
-        "correct": 3,
-        "median_seconds": 4.4,
-        "slowest_seconds": 4.5,
-        "verdict": "passed",
-        "why": "all_right",
-        "placing": "kept"
+        "calls": 1,
+        "no_answer": 1,
+        "errors": {
+          "ProviderError": 1
+        },
+        "answered": 0,
+        "correct": 0,
+        "median_seconds": null,
+        "slowest_seconds": null,
+        "verdict": "not_judged",
+        "why": "no_answers",
+        "placing": "dropped"
       },
       {
         "model": "baidu/ernie-5.5-flash-preview:free",
@@ -154,11 +140,11 @@
         "errors": {},
         "answered": 3,
         "correct": 3,
-        "median_seconds": 2.5,
-        "slowest_seconds": 2.6,
+        "median_seconds": 2.7,
+        "slowest_seconds": 3.2,
         "verdict": "passed",
         "why": "all_right",
-        "placing": "added"
+        "placing": "kept"
       },
       {
         "model": "liquid/lfm-3-1.7b:free",
@@ -178,25 +164,25 @@
     ],
     "chain_before": [
       "nvidia/nemotron-3.5-super-vl:free",
-      "particle-ai/particle-1:free"
+      "particle-ai/particle-1:free",
+      "baidu/ernie-5.5-flash-preview:free"
     ],
     "outcome": "changed",
-    "requests": 10
+    "requests": 8
   },
   "job": {
-    "checked": "2026-11-30T17:28:59Z",
+    "checked": "2026-12-02T00:24:52Z",
     "found": [
       "baidu/ernie-5.5-flash-preview:free",
       "liquid/lfm-3-1.7b:free",
-      "nvidia/nemotron-3.5-super-vl:free",
-      "particle-ai/particle-1:free"
+      "nvidia/nemotron-3.5-super-vl:free"
     ],
     "outcome": "published"
   },
   "by": {
     "repository": "nickdesjardins/autonomous-operation-marketing",
     "commit": "d7b6d5ae31746f2fd0126fe3150b741c52606bee",
-    "run": "https://github.com/nickdesjardins/autonomous-operation-marketing/actions/runs/46473502888"
+    "run": "https://github.com/nickdesjardins/autonomous-operation-marketing/actions/runs/46778489036"
   },
   "quality_failures": []
 }
