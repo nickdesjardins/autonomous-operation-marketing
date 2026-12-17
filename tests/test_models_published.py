@@ -9,6 +9,7 @@ Layout:
 * the file     - what the job writes is what a service reads; the checks;
 * when         - a test is due only for a reason;
 * the job      - what is written, and the exit codes;
+* a failure    - a model of the chain that fails the test: a warning, or a red run;
 * the workflow - the files a push starts it for, and the two-job trust split.
 """
 
@@ -503,12 +504,14 @@ def seen(
     job: dict[str, Any] | None = None,
     tested: datetime = NOW - timedelta(days=3),
     chain: tuple[str, ...] = (FIRST, SECOND),
+    quality_failures: tuple[str, ...] = (),
 ) -> Published:
     return Published(
         chain=chain,
         tested=tested,
         job=job
         or {"checked": stamp(tested), "found": [FIRST, SECOND, OTHER], "outcome": "published"},
+        quality_failures=quality_failures,
     )
 
 
@@ -558,6 +561,30 @@ def test_a_test_that_showed_nothing_is_repeated_the_next_day_and_not_every_day()
     )
     done = {"checked": stamp(NOW - timedelta(hours=24)), "found": [OTHER], "outcome": "published"}
     assert due(seen(done), "", [OTHER], NOW)[0] is False
+
+
+def test_a_model_recorded_as_failed_is_tested_again_the_next_day_and_not_every_hour() -> None:
+    listed = [FIRST, SECOND, OTHER]
+
+    def after(hours: float) -> Published:
+        job = {
+            "checked": stamp(NOW - timedelta(hours=hours)),
+            "found": listed,
+            "outcome": "published",
+        }
+        return seen(job, tested=NOW - timedelta(hours=hours), quality_failures=(FIRST,))
+
+    assert due(after(20), "", listed, NOW) == (
+        True,
+        f"a model of the chain failed its last judged test ({FIRST}); testing it again",
+    )
+    assert due(after(19), "", listed, NOW)[0] is False
+    # Once a test ran, the clock starts again from that test, whatever it found.
+    assert due(after(0), "", listed, NOW)[0] is False
+    # The same file without the record waits for the weekly test.
+    assert due(seen(after(20).job, tested=NOW - timedelta(hours=20)), "", listed, NOW)[0] is False
+    # The list need not be readable: the reason is in the file.
+    assert due(after(21), "", None, NOW)[0] is True
 
 
 def test_a_change_of_the_list_that_no_test_could_act_on_costs_no_test() -> None:
@@ -791,91 +818,6 @@ def test_the_job_fails_when_no_model_of_the_chain_is_left(
     assert "OpenRouter no longer offers any model of the chain" in capsys.readouterr().out
 
 
-def test_the_job_publishes_and_fails_when_a_model_of_the_chain_failed_the_test(
-    job: Job, tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    job.script = {FIRST: "wrong"}
-    code, written = run_job(tmp_path, make_settings())
-    assert code == 1 and written["chain"] == [FIRST, SECOND, NEW]
-    assert (
-        f"Failing this run on purpose: Unresolved quality failure in the published chain: {FIRST}"
-        in capsys.readouterr().out
-    )
-
-
-@pytest.mark.parametrize("next_check", ["cooldown", "catalogue", "quota", "all429", "mixed"])
-def test_quality_failures_survive_inconclusive_checks(
-    job: Job, tmp_path: Path, next_check: str
-) -> None:
-    settings = make_settings()
-    job.listed = [FIRST, SECOND]
-    job.script = {FIRST: "wrong"}
-    code, previous = run_job(tmp_path / "bad", settings)
-    assert code == 1 and previous["quality_failures"] == [FIRST]
-    previous["tested"] = stamp(datetime.now(UTC) - timedelta(days=1))
-    if next_check == "catalogue":
-        job.listed = TimeoutError("catalogue unavailable")
-    elif next_check == "quota":
-        job.allowance = Allowance(995, 1000, 5)
-    elif next_check == "all429":
-        job.script = {FIRST: "lost", SECOND: "lost"}
-    elif next_check == "mixed":
-        job.script = {FIRST: "lost"}
-    job.log.clear()
-    code, written = run_job(tmp_path / "next", settings, previous, force=next_check != "cooldown")
-    assert code == 1
-    if next_check in ("all429", "mixed"):
-        assert written["quality_failures"] == [FIRST] and written["chain"] == previous["chain"]
-        if next_check == "all429":
-            assert written["tested"] == previous["tested"]
-        assert parse(
-            json.dumps(written), fingerprint(settings), datetime.now(UTC)
-        ).quality_failures == (FIRST,)
-        assert run_job(tmp_path / "cooldown", settings, written)[0] == 1
-    else:
-        assert written is None and job.log == []
-
-
-@pytest.mark.parametrize("resolution", ["passing", "removed"])
-def test_quality_failure_clears_only_with_new_evidence_or_a_changed_chain(
-    job: Job, tmp_path: Path, resolution: str
-) -> None:
-    settings = make_settings()
-    job.listed = [FIRST, SECOND]
-    job.script = {FIRST: "wrong"}
-    _, previous = run_job(tmp_path / "bad", settings)
-    # Pre-upgrade files carry the failure in their saved calls, without the new field.
-    previous.pop("quality_failures")
-    assert run_job(tmp_path / "legacy", settings, previous)[0] == 1
-    job.script = {} if resolution == "passing" else {FIRST: "lost"}
-    if resolution == "removed":
-        job.listed, job.gone = [SECOND], {FIRST}
-        job.script = {FIRST: "lost", SECOND: "lost"}
-        code, retained = run_job(tmp_path / "inconclusive-removal", settings, previous, force=True)
-        assert code == 1 and FIRST in retained["chain"]
-        assert retained["quality_failures"] == [FIRST] and retained["tested"] == previous["tested"]
-        previous = retained
-        job.script = {FIRST: "lost"}
-    code, written = run_job(tmp_path / "fixed", settings, previous, force=True)
-    assert code == 0 and written["quality_failures"] == []
-    assert (FIRST in written["chain"]) is (resolution == "passing")
-    assert run_job(tmp_path / "next", settings, written)[0] == 0
-
-
-def test_a_new_quality_failure_is_saved_even_when_nothing_can_be_confirmed(
-    job: Job, tmp_path: Path
-) -> None:
-    settings = make_settings()
-    job.listed = [FIRST, SECOND]
-    _, previous = run_job(tmp_path / "good", settings)
-    previous["tested"] = stamp(datetime.now(UTC) - timedelta(days=1))
-    job.script = {FIRST: "wrong", SECOND: "lost"}
-    code, written = run_job(tmp_path / "bad", settings, previous, force=True)
-    assert code == 1 and written["quality_failures"] == [FIRST]
-    assert written["tested"] == previous["tested"] and written["chain"] == previous["chain"]
-    assert run_job(tmp_path / "next", settings, written)[0] == 1
-
-
 def test_the_job_leaves_the_reserve_for_visitors_and_tests_although_the_count_is_unknown(
     job: Job, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -933,6 +875,379 @@ def test_an_unreadable_list_is_no_test(
         code == 1 and written is None and job.log == []
     )  # nothing published, nothing testable: red
     assert "could not be read (TimeoutError)" in capsys.readouterr().out
+
+
+# ---------------------------------------------------------------------------
+# A model of the chain that fails the test: a warning first, red when it means something
+# ---------------------------------------------------------------------------
+
+
+def hours_later(document: dict[str, Any], hours: float) -> dict[str, Any]:
+    """The same file as the job sees it ``hours`` later: the dates it holds moved back."""
+    moved = json.loads(json.dumps(document))
+    for holder, key in ((moved, "tested"), (moved["job"], "checked")):
+        holder[key] = stamp(published.moment(holder[key]) - timedelta(hours=hours))
+    return moved
+
+
+@pytest.fixture
+def github(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> dict[str, Path]:
+    """The two files GitHub gives a step: the run's summary and the step's outputs."""
+    files = {"summary": tmp_path / "summary.md", "output": tmp_path / "output.txt"}
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(files["summary"]))
+    monkeypatch.setenv("GITHUB_OUTPUT", str(files["output"]))
+    return files
+
+
+def read(path: Path) -> str:
+    return path.read_text(encoding="utf-8") if path.is_file() else ""
+
+
+def warned(printed: str) -> list[str]:
+    return [line for line in printed.splitlines() if line.startswith("::warning::")]
+
+
+@pytest.mark.parametrize(
+    ("before", "verdicts", "red"),
+    [
+        ((), {FIRST: "failed", SECOND: "passed"}, None),
+        ((), {FIRST: "failed", SECOND: "slow"}, None),  # right but slow is right
+        ((FIRST,), {FIRST: "not_judged", SECOND: "passed"}, None),
+        ((), {FIRST: "passed", SECOND: "passed", NEW: "failed"}, None),  # not in the chain
+        ((FIRST,), {FIRST: "failed", SECOND: "passed"}, "again"),
+        ((SECOND,), {FIRST: "failed", SECOND: "passed"}, None),  # another model, first time
+        ((), {FIRST: "failed", SECOND: "not_judged"}, "alone"),
+        ((), {FIRST: "failed", SECOND: "failed"}, "alone"),
+        ((FIRST,), {FIRST: "failed", SECOND: "not_judged"}, "both"),
+    ],
+    ids=[
+        "sibling-passed",
+        "sibling-slow",
+        "not-judged-again",
+        "outsider-failed",
+        "twice-in-a-row",
+        "other-model-recorded",
+        "sibling-not-judged",
+        "both-failed",
+        "twice-and-alone",
+    ],
+)
+def test_a_failed_model_turns_the_run_red_only_twice_in_a_row_or_when_nobody_else_passed(
+    before: tuple[str, ...], verdicts: dict[str, str], red: str | None
+) -> None:
+    rows = [{"model": model, "verdict": verdict} for model, verdict in verdicts.items()]
+    alarm = published._quality_alarm(before, [FIRST, SECOND], rows)
+    if red is None:
+        assert alarm is None
+        return
+    assert alarm is not None and "DEFAULT_MODEL_CHAIN in app/config.py" in alarm
+    assert ("(two failures in a row)" in alarm) is (red in ("again", "both"))
+    assert ("no other model of the chain passed it" in alarm) is (red in ("alone", "both"))
+    assert alarm.startswith(FIRST)
+
+
+def test_one_failure_while_another_model_of_the_chain_passed_is_a_recorded_warning(
+    job: Job, tmp_path: Path, github: dict[str, Path], capsys: pytest.CaptureFixture[str]
+) -> None:
+    job.script = {FIRST: "wrong"}
+    code, written = run_job(tmp_path, make_settings())
+    # Published all the same, with the failure recorded, and the run stays green.
+    assert code == 0 and written["chain"] == [FIRST, SECOND, NEW]
+    assert written["quality_failures"] == [FIRST]
+    printed = capsys.readouterr().out
+    assert "Failing this run on purpose" not in printed
+    assert warned(printed) == [
+        f"::warning::{FIRST} failed this test (wrong or unusable answers), but another model of "
+        "the chain passed it, so visitors are still served and this run stays green. The "
+        "failure is recorded in chain.json. The next daily run tests again, and turns red if "
+        "the same model fails again."
+    ]
+    assert f"{FIRST} failed this test" in read(github["summary"])
+    assert "failure_reason" not in read(github["output"])
+
+
+def test_the_same_model_failing_at_the_next_judged_test_turns_the_run_red(
+    job: Job, tmp_path: Path, github: dict[str, Path], capsys: pytest.CaptureFixture[str]
+) -> None:
+    settings = make_settings()
+    job.listed = [FIRST, SECOND]
+    job.script = {FIRST: "wrong"}
+    code, first = run_job(tmp_path / "day-1", settings)
+    assert code == 0 and first["quality_failures"] == [FIRST]
+    capsys.readouterr()
+    # The next daily run: a test is due because of the failure, and it fails again.
+    code, second = run_job(tmp_path / "day-2", settings, hours_later(first, 21))
+    printed = capsys.readouterr().out
+    assert (
+        f"Testing the free models: a model of the chain failed its last judged test ({FIRST})"
+        in printed
+    )
+    reason = (
+        f"{FIRST} failed this test and the last test that judged it before (two failures in a "
+        "row). A test never reorders a chain, so it keeps its place. Measure again and change "
+        'DEFAULT_MODEL_CHAIN in app/config.py (README, "Model selection").'
+    )
+    assert code == 1 and f"Failing this run on purpose: {reason}" in printed
+    assert read(github["output"]) == f"failure_reason={reason}\n"
+    # The chain is published all the same, and the failure stays recorded.
+    assert second["chain"] == [FIRST, SECOND] and second["quality_failures"] == [FIRST]
+    assert second["job"]["outcome"] == "published"
+
+
+def test_failed_then_not_judged_then_failed_is_two_failures_in_a_row(
+    job: Job, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    settings = make_settings()
+    job.listed = [FIRST, SECOND]
+    job.script = {FIRST: "wrong"}
+    code, written = run_job(tmp_path / "failed", settings)
+    assert code == 0
+    job.script = {FIRST: "lost"}
+    capsys.readouterr()
+    code, written = run_job(tmp_path / "not-judged", settings, hours_later(written, 21))
+    assert code == 0 and written["quality_failures"] == [FIRST]
+    assert any(
+        f"{FIRST} failed the last test that judged it, and this test could not judge it again"
+        in line
+        for line in warned(capsys.readouterr().out)
+    )
+    job.script = {FIRST: "wrong"}
+    code, written = run_job(tmp_path / "failed-again", settings, hours_later(written, 21))
+    assert code == 1 and written["quality_failures"] == [FIRST]
+    assert "(two failures in a row)" in capsys.readouterr().out
+
+
+def test_a_failure_with_no_other_model_of_the_chain_passing_turns_the_run_red(
+    job: Job, tmp_path: Path, github: dict[str, Path], capsys: pytest.CaptureFixture[str]
+) -> None:
+    settings = make_settings()
+    # A chain of one model, and nothing else listed: nobody else can serve visitors.
+    job.listed = [FIRST]
+    job.script = {FIRST: "wrong"}
+    previous = valid(settings, chain=[FIRST], job={**valid()["job"], "found": [FIRST]})
+    code, written = run_job(tmp_path / "alone", settings, previous, force=True)
+    printed = capsys.readouterr().out
+    assert code == 1 and written["chain"] == [FIRST] and written["quality_failures"] == [FIRST]
+    assert written["job"]["outcome"] == "nothing" and written["tested"] == previous["tested"]
+    assert (
+        f"Failing this run on purpose: {FIRST} failed this test and no other model of the chain "
+        "passed it, so visitors may have no model that answers right." in printed
+    )
+    assert "no other model of the chain passed it" in read(github["output"])
+    # A model that passed and takes the free place serves visitors: one failure is a warning.
+    job.listed = [FIRST, NEW]
+    code, written = run_job(tmp_path / "joined", settings, previous, force=True)
+    assert code == 0 and written["chain"] == [FIRST, NEW]
+    assert written["quality_failures"] == [FIRST]
+    assert f"::warning::{FIRST} failed this test" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("next_check", ["cooldown", "catalogue", "quota", "all429", "mixed"])
+def test_quality_failures_survive_inconclusive_checks_as_a_warning(
+    job: Job,
+    tmp_path: Path,
+    github: dict[str, Path],
+    capsys: pytest.CaptureFixture[str],
+    next_check: str,
+) -> None:
+    settings = make_settings()
+    job.listed = [FIRST, SECOND]
+    job.script = {FIRST: "wrong"}
+    code, previous = run_job(tmp_path / "bad", settings)
+    assert code == 0 and previous["quality_failures"] == [FIRST]
+    previous["tested"] = stamp(datetime.now(UTC) - timedelta(days=1))
+    if next_check == "catalogue":
+        job.listed = TimeoutError("catalogue unavailable")
+    elif next_check == "quota":
+        job.allowance = Allowance(995, 1000, 5)
+    elif next_check == "all429":
+        job.script = {FIRST: "lost", SECOND: "lost"}
+    elif next_check == "mixed":
+        job.script = {FIRST: "lost"}
+    job.log.clear()
+    capsys.readouterr()
+    github["summary"].unlink(missing_ok=True)
+    code, written = run_job(tmp_path / "next", settings, previous, force=next_check != "cooldown")
+    # Nothing judged the model again: still recorded, a warning, and never red by itself.
+    printed = capsys.readouterr().out
+    assert code == 0 and "Failing this run on purpose" not in printed
+    since = (
+        "no test ran today"
+        if next_check in ("cooldown", "catalogue", "quota")
+        else ("this test could not judge it again")
+    )
+    assert any(
+        f"{FIRST} failed the last test that judged it, and {since}" in line
+        for line in warned(printed)
+    )
+    assert f"{FIRST} failed the last test that judged it" in read(github["summary"])
+    assert "failure_reason" not in read(github["output"])
+    if next_check in ("all429", "mixed"):
+        assert written["quality_failures"] == [FIRST] and written["chain"] == previous["chain"]
+        if next_check == "all429":
+            assert written["tested"] == previous["tested"]
+        assert parse(
+            json.dumps(written), fingerprint(settings), datetime.now(UTC)
+        ).quality_failures == (FIRST,)
+        assert run_job(tmp_path / "cooldown", settings, written)[0] == 0
+    else:
+        assert written is None and job.log == []
+
+
+@pytest.mark.parametrize("resolution", ["passing", "removed"])
+def test_quality_failure_clears_only_with_new_evidence_or_a_changed_chain(
+    job: Job, tmp_path: Path, resolution: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    settings = make_settings()
+    job.listed = [FIRST, SECOND]
+    job.script = {FIRST: "wrong"}
+    _, previous = run_job(tmp_path / "bad", settings)
+    # Pre-upgrade files carry the failure in their saved calls, without the new field.
+    previous.pop("quality_failures")
+    capsys.readouterr()
+    assert run_job(tmp_path / "legacy", settings, previous)[0] == 0
+    assert f"::warning::{FIRST} failed the last test that judged it" in capsys.readouterr().out
+    job.script = {} if resolution == "passing" else {FIRST: "lost"}
+    if resolution == "removed":
+        job.listed, job.gone = [SECOND], {FIRST}
+        job.script = {FIRST: "lost", SECOND: "lost"}
+        code, retained = run_job(tmp_path / "inconclusive-removal", settings, previous, force=True)
+        assert code == 0 and FIRST in retained["chain"]
+        assert retained["quality_failures"] == [FIRST] and retained["tested"] == previous["tested"]
+        previous = retained
+        job.script = {FIRST: "lost"}
+    capsys.readouterr()
+    code, written = run_job(tmp_path / "fixed", settings, previous, force=True)
+    assert code == 0 and written["quality_failures"] == []
+    assert (FIRST in written["chain"]) is (resolution == "passing")
+    assert warned(capsys.readouterr().out) == []
+    assert run_job(tmp_path / "next", settings, written)[0] == 0
+    # Cleared means cleared: the next failure is a first failure again.
+    job.listed, job.gone, job.script = [FIRST, SECOND], set(), {SECOND: "wrong"}
+    if resolution == "passing":
+        code, again = run_job(tmp_path / "later", settings, hours_later(written, 21), force=True)
+        assert code == 0 and again["quality_failures"] == [SECOND]
+
+
+def test_a_new_quality_failure_is_saved_even_when_nothing_can_be_confirmed(
+    job: Job, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    settings = make_settings()
+    job.listed = [FIRST, SECOND]
+    _, previous = run_job(tmp_path / "good", settings)
+    previous["tested"] = stamp(datetime.now(UTC) - timedelta(days=1))
+    job.script = {FIRST: "wrong", SECOND: "lost"}
+    code, written = run_job(tmp_path / "bad", settings, previous, force=True)
+    # Nobody else in the chain passed: red at once, the first time.
+    assert code == 1 and written["quality_failures"] == [FIRST]
+    assert written["tested"] == previous["tested"] and written["chain"] == previous["chain"]
+    assert "no other model of the chain passed it" in capsys.readouterr().out
+    # A run that tests nothing carries the record as a warning.
+    job.log.clear()
+    assert run_job(tmp_path / "next", settings, written)[0] == 0 and job.log == []
+
+
+def test_a_recorded_failure_makes_the_next_daily_run_test_and_then_waits_again(
+    job: Job, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    settings = make_settings()
+    job.listed = [FIRST, SECOND]
+    job.script = {FIRST: "wrong"}
+    _, written = run_job(tmp_path / "failed", settings)
+    # A run 19 hours later (a push, say) tests nothing.
+    job.log.clear()
+    code, nothing = run_job(tmp_path / "too-soon", settings, hours_later(written, 19))
+    assert code == 0 and nothing is None and job.log == []
+    capsys.readouterr()
+    # The daily run after it does, although OpenRouter's list did not change.
+    job.script = {FIRST: "lost"}
+    code, retested = run_job(tmp_path / "next-day", settings, hours_later(written, 21))
+    assert code == 0 and job.log and retested["quality_failures"] == [FIRST]
+    assert (
+        f"Testing the free models: a model of the chain failed its last judged test ({FIRST}); "
+        "testing it again." in capsys.readouterr().out
+    )
+    # That test starts the clock again: the run after it does not test a second time.
+    job.log.clear()
+    code, nothing = run_job(tmp_path / "same-day", settings, retested)
+    assert code == 0 and nothing is None and job.log == []
+
+
+def test_a_failure_quiet_days_and_a_passing_retest_never_turn_the_run_red(
+    job: Job, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The shape of a real week on another project: one model failed once, another answered.
+
+    There every daily run after the failure was red until a retest passed, a week later. Here
+    the failure is tested again the next day, and no run is red.
+    """
+    settings = make_settings()
+    job.listed = [FIRST, SECOND]
+    codes = []
+    job.script = {FIRST: "wrong"}  # 1 of 3 right; SECOND passes
+    code, written = run_job(tmp_path / "1", settings)
+    codes.append(code)
+    code, _ = run_job(tmp_path / "2", settings, hours_later(written, 5))  # no test is due
+    codes.append(code)
+    job.script = {FIRST: "lost"}  # not judged (no answers); SECOND passes
+    code, written = run_job(tmp_path / "3", settings, hours_later(written, 21))
+    codes.append(code)
+    assert written["quality_failures"] == [FIRST]
+    job.script = {}  # all right
+    code, written = run_job(tmp_path / "4", settings, hours_later(written, 21))
+    codes.append(code)
+    assert codes == [0, 0, 0, 0] and written["quality_failures"] == []
+    assert written["chain"] == [FIRST, SECOND]
+    assert "Failing this run on purpose" not in capsys.readouterr().out
+
+
+def test_with_nothing_published_a_failure_nobody_else_answered_for_is_red_for_that_reason(
+    job: Job, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Nothing to keep and nothing confirmed: no file is written, so there is no record either,
+    # and the run is red because services are on their own.
+    job.script = {FIRST: "wrong", SECOND: "lost", NEW: "lost"}
+    code, written = run_job(tmp_path, make_settings())
+    printed = capsys.readouterr().out
+    assert code == 1 and written is None
+    assert (
+        "Failing this run on purpose: no tested chain younger than three weeks is published"
+        in printed
+    )
+
+
+@pytest.mark.parametrize(
+    "reason", ["stale", "stale-after-a-test", "key-refused", "no-key", "none-left"]
+)
+def test_every_other_red_reason_stays_red_beside_a_recorded_failure(
+    job: Job, tmp_path: Path, capsys: pytest.CaptureFixture[str], reason: str
+) -> None:
+    settings = make_settings()
+    now = datetime.now(UTC)
+    tested = now - timedelta(days=22) if reason.startswith("stale") else now - timedelta(days=2)
+    previous = valid(
+        settings,
+        tested=stamp(tested),
+        job={"checked": stamp(now - timedelta(hours=1)), "found": job.listed, "outcome": "nothing"},
+        quality_failures=[FIRST],
+    )
+    force = reason != "stale"
+    words = "no tested chain younger than three weeks is published"
+    if reason == "stale-after-a-test":
+        job.script = {FIRST: "lost", SECOND: "lost", NEW: "lost"}
+    elif reason == "key-refused":
+        job.script = {FIRST: "auth"}
+        words = "OpenRouter refused the API key (401)"
+    elif reason == "no-key":
+        settings = make_settings(openrouter_api_key=None)
+        job.gone = {FIRST}
+        words = "OPENROUTER_API_KEY is missing from the repository secrets"
+    elif reason == "none-left":
+        job.gone, job.listed = {FIRST, SECOND}, [NEW]
+        job.script = {FIRST: "lost", SECOND: "lost", NEW: "wrong"}
+        words = "OpenRouter no longer offers any model of the chain"
+    code, _ = run_job(tmp_path, settings, previous, force=force)
+    assert code == 1 and f"Failing this run on purpose: {words}" in capsys.readouterr().out
 
 
 # ---------------------------------------------------------------------------
