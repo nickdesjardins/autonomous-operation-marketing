@@ -230,13 +230,14 @@ minutes. `render.yaml` already allows the page's origin
 ## Step 6: give the scheduled model test its key (3 minutes)
 
 `.github/workflows/model-check.yml` ("Model check") runs `python -m app.models.published` every
-day at 05:47 UTC and tests the free models when a test is due (about once a week, or when
-OpenRouter's list changed): the three cases of `app/models/cases.py` per candidate, 12 free
-requests at the very most. It publishes the chain it confirmed to `chain.json` on the branch
-`tested-models`, and every service in automatic mode reads that file at start-up
-(`DEFAULT_PUBLISHED_URL` in `app/config.py`). The job runs with `CHECKPOINTER=memory` and
-`MODEL_PUBLISHED_URL=null`, so it opens no database and reads no list of its own. It needs one
-repository secret, and nothing else in the repository does.
+day at 05:47 UTC and tests the free models when a test is due (about once a week, when
+OpenRouter's list changed, or the day after a model of the chain failed a test): the three cases
+of `app/models/cases.py` per candidate, 12 free requests at the very most. It publishes the
+chain it confirmed to `chain.json` on the branch `tested-models`, and every service in
+automatic mode reads that file at start-up (`DEFAULT_PUBLISHED_URL` in `app/config.py`). The
+job runs with `CHECKPOINTER=memory` and `MODEL_PUBLISHED_URL=null`, so it opens no database and
+reads no list of its own. It needs one repository secret, and nothing else in the repository
+does.
 
 1. On GitHub, open the repository, then **Settings**, then under **Security** click
    **Secrets and variables**, then **Actions**.
@@ -256,7 +257,10 @@ Without the secret the job still says what is due, in a yellow warning on the ru
 nothing and publishes nothing; services then start from `DEFAULT_MODEL_CHAIN`. A red run means
 the owner has something to do: open the job "Test the free models, if a test is due" and read
 the end of its step "Decide, test, and write the file to publish" for a line that begins
-"Failing this run on purpose:".
+"Failing this run on purpose:". A model of the chain that fails the test once while another
+model of the chain passes is a yellow warning, not a red run: free models do not always give the
+same answer. The next daily run tests it again, and the run turns red if it fails again, or if
+a model fails while no other model of the chain passes.
 
 ## Step 7: record the runs for the project page (10 minutes): done on 15 October 2026
 
@@ -501,5 +505,6 @@ uses up to 744 of the workspace's 750 free hours, which the other projects share
 | The log says "The published list ... was not used: it was made by another version of the test" | The published `chain.json` was made before a change to the prompts, the cases, the rules or the default chain (its fingerprint differs) | Nothing to do: the push that changed them started **Model check**, whose next publication fits this version. Check that the run is green. |
 | The log ends with "Test ... found no free model that passes, and ..." and every run answers `502` or `503` | OpenRouter no longer offers any model of the chain (or this account cannot call them) and no other free model passed the three cases | The service tests again after the next failed request, 15 minutes after the last test at the earliest. To choose yourself: pick ids that end in `:free` on openrouter.ai/models, set `OPENROUTER_MODELS` in the service's **Environment**, **Save and deploy**. |
 | **Model check** shows a yellow warning that the job has no key | The secret of step 6 is missing or has another name | Add it, then start the workflow by hand. |
+| **Model check** shows a yellow warning that a model "failed this test" or "failed the last test that judged it" | A model of the chain gave a wrong or unusable answer once while another model of the chain passed the same test, or no test has judged that model again since | Nothing to do. The failure stays recorded in `chain.json` until a test sees the model right; the next daily run tests it again, and the run turns red if it fails again. |
 | **Model check** is red | The owner has something to do: open the run, the job "Test the free models, if a test is due", and read the end of its last step for a line that begins "Failing this run on purpose:" | Follow that line. A red run without it means the job itself broke (a traceback at the end of the step). |
 | The project page still says the demo is not online, or has not answered | The link in `site/index.html` is not yet updated (step 5), is mistyped (the **Tests** run is then red), or the service is failing to start | Open `/livez` on the service. If it answers, fix the link and push. If it does not, read **Deploys** and **Logs** on Render. |

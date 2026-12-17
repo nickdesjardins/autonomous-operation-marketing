@@ -389,14 +389,22 @@ and on a free host it forgets what it knew at every sleep. So a scheduled job on
 (`.github/workflows/model-check.yml`, shown as "Model check") runs `python -m
 app.models.published` every day at 05:47 UTC, on a push to `main` that changes a file the test
 is made of, and by hand. Deciding whether a test is due costs nothing and needs no key: one is
-due when nothing usable is published, when the last test is six and a half days old, when the
-last test could confirm nothing and 20 hours have passed, when OpenRouter's list of free models
-changed in a way a test could act on, or when the run was started by hand with "force" ticked.
+due when nothing usable is published, when the last test is six and a half days old, when a
+model of the chain failed its last test and 20 hours have passed, when the last test could
+confirm nothing and 20 hours have passed, when OpenRouter's list of free models changed in a way
+a test could act on, or when the run was started by hand with "force" ticked.
 The test itself needs the repository secret `OPENROUTER_API_KEY` (only one step of the `test`
 job sees it) and spends at most 12 free requests. A second job, which runs no downloaded code,
 commits the chain it confirmed to `chain.json` on the branch `tested-models`; a third turns the
 run red when the owner has something to do, and the first job's log then ends with a line that
 begins `Failing this run on purpose:`. The failure annotation includes the specific reason.
+A model of the chain that fails the test (wrong or unusable answers) keeps its place, and the
+file records it under `quality_failures` until a test sees it right or it leaves the chain; a
+test that could not judge it changes nothing. Free models do not always give the same answer,
+so one failure while another model of the chain passed the same test is a yellow warning, and
+the next daily run tests again. The run turns red when the same model fails again at the next
+test that judges it, or when a model fails and no other model of the chain passed. A recorded
+failure on a day without a test is a warning, never red by itself.
 A full three-model chain still tests a rotating outsider on its weekly check, within the same
 four-candidate limit; a new catalogue entry alone does not trigger extra daily tests when the
 chain has no vacancy. A service in automatic mode reads the file at start-up, hourly while
@@ -409,11 +417,12 @@ rules' constants, the default chain, the response format), so a fork that change
 ignores this project's file by itself. It is taken only when its test is newer than the one
 behind the chain in use, and after a failed request not when it names the very chain that just
 failed. The branch is not `main` on purpose: a host that deploys on every push to `main` would
-restart the service at every publication. Inconclusive checks retain the last confirmed chain
-and its confirmation date. From 14 days without confirmation the log says how old the list is;
-at 21 days the job fails even if a recent retry means another test is not due yet. A missing key
-also fails when no usable confirmed list exists. GitHub pauses scheduled workflows in a public
-repository after 60 days without activity, and the Actions tab's "Enable workflow" brings it back.
+restart the service at every publication. Inconclusive checks retain the last confirmed chain,
+its confirmation date and any recorded failure. From 14 days without confirmation the log says
+how old the list is; at 21 days the job fails even if a recent retry means another test is not
+due yet. A missing key also fails when no usable confirmed list exists. GitHub pauses scheduled
+workflows in a public repository after 60 days without activity, and the Actions tab's "Enable
+workflow" brings it back.
 
 **How the default was chosen, and how to change it.** By hand, from measurements, by the
 ordering rule `rank()` in `app/models/rules.py` applies to a test's rows: (1) leave out a model
@@ -1007,8 +1016,9 @@ What is covered:
 * `tests/test_models_published.py` - what the scheduled job writes is what a service reads
   (every check in `parse`, one bad id discarding the whole file, the verdicts worked out again
   by this service's rules), when a test is due, the job's exit codes and the lines that begin
-  `Failing this run on purpose:`, and the workflow file itself (the paths a push starts it for,
-  the two-job trust split).
+  `Failing this run on purpose:`, when a model that failed the test is a warning and when it
+  turns the run red (twice in a row, or with no other model of the chain passing), and the
+  workflow file itself (the paths a push starts it for, the two-job trust split).
 * `tests/test_model_default_review.py` - the current defaults pass the saved project-specific
   checks, and their confirmation date comes from those checks rather than the review date.
 * `tests/test_readme.py` - holds this document to the code it quotes: the status table above
