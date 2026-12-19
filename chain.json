@@ -1,23 +1,23 @@
 {
   "version": 2,
   "fingerprint": "299f9cf430e747d9",
-  "tested": "2026-12-14T23:30:07Z",
+  "tested": "2026-12-19T11:01:26Z",
   "chain": [
     "nvidia/nemotron-3.5-super-vl:free"
   ],
   "test": {
-    "started": "2026-12-14T23:29:06Z",
+    "started": "2026-12-19T11:00:19Z",
     "found": [
-      "meta/muse-ember-1.1:free",
+      "prime-intellect/intellect-4:free",
       "liquid/lfm-3-1.7b:free",
       "nvidia/nemotron-3.5-super-vl:free",
       "z-ai/glm-5.3:free"
     ],
     "tested": [
       "nvidia/nemotron-3.5-super-vl:free",
-      "z-ai/glm-5.3:free",
-      "meta/muse-ember-1.1:free",
-      "liquid/lfm-3-1.7b:free"
+      "prime-intellect/intellect-4:free",
+      "liquid/lfm-3-1.7b:free",
+      "z-ai/glm-5.3:free"
     ],
     "left_out": [],
     "gone": [],
@@ -42,7 +42,7 @@
         "case": "synthesis",
         "outcome": "answered",
         "correct": true,
-        "seconds": 3.01,
+        "seconds": 7.39,
         "error_type": null
       },
       {
@@ -50,7 +50,7 @@
         "case": "audit-catches",
         "outcome": "answered",
         "correct": true,
-        "seconds": 4.79,
+        "seconds": 14.8,
         "error_type": null
       },
       {
@@ -58,23 +58,15 @@
         "case": "audit-passes",
         "outcome": "answered",
         "correct": true,
-        "seconds": 0.68,
+        "seconds": 4.52,
         "error_type": null
       },
       {
-        "model": "z-ai/glm-5.3:free",
+        "model": "prime-intellect/intellect-4:free",
         "case": "synthesis",
         "outcome": "no_answer",
         "correct": null,
-        "seconds": 2.97,
-        "error_type": "ProviderError"
-      },
-      {
-        "model": "meta/muse-ember-1.1:free",
-        "case": "synthesis",
-        "outcome": "no_answer",
-        "correct": null,
-        "seconds": 22.32,
+        "seconds": 25.85,
         "error_type": "ProviderError"
       },
       {
@@ -82,7 +74,15 @@
         "case": "synthesis",
         "outcome": "no_answer",
         "correct": null,
-        "seconds": 14.55,
+        "seconds": 12.8,
+        "error_type": "ProviderError"
+      },
+      {
+        "model": "z-ai/glm-5.3:free",
+        "case": "synthesis",
+        "outcome": "no_answer",
+        "correct": null,
+        "seconds": 0.48,
         "error_type": "ProviderError"
       }
     ],
@@ -94,29 +94,14 @@
         "errors": {},
         "answered": 3,
         "correct": 3,
-        "median_seconds": 3.0,
-        "slowest_seconds": 4.8,
+        "median_seconds": 7.4,
+        "slowest_seconds": 14.8,
         "verdict": "passed",
         "why": "all_right",
         "placing": "kept"
       },
       {
-        "model": "z-ai/glm-5.3:free",
-        "calls": 1,
-        "no_answer": 1,
-        "errors": {
-          "ProviderError": 1
-        },
-        "answered": 0,
-        "correct": 0,
-        "median_seconds": null,
-        "slowest_seconds": null,
-        "verdict": "not_judged",
-        "why": "no_answers",
-        "placing": null
-      },
-      {
-        "model": "meta/muse-ember-1.1:free",
+        "model": "prime-intellect/intellect-4:free",
         "calls": 1,
         "no_answer": 1,
         "errors": {
@@ -132,6 +117,21 @@
       },
       {
         "model": "liquid/lfm-3-1.7b:free",
+        "calls": 1,
+        "no_answer": 1,
+        "errors": {
+          "ProviderError": 1
+        },
+        "answered": 0,
+        "correct": 0,
+        "median_seconds": null,
+        "slowest_seconds": null,
+        "verdict": "not_judged",
+        "why": "no_answers",
+        "placing": null
+      },
+      {
+        "model": "z-ai/glm-5.3:free",
         "calls": 1,
         "no_answer": 1,
         "errors": {
@@ -153,19 +153,19 @@
     "requests": 6
   },
   "job": {
-    "checked": "2026-12-14T23:30:07Z",
+    "checked": "2026-12-19T11:01:26Z",
     "found": [
       "liquid/lfm-3-1.7b:free",
-      "meta/muse-ember-1.1:free",
       "nvidia/nemotron-3.5-super-vl:free",
+      "prime-intellect/intellect-4:free",
       "z-ai/glm-5.3:free"
     ],
     "outcome": "published"
   },
   "by": {
     "repository": "nickdesjardins/autonomous-operation-marketing",
-    "commit": "d7b6d5ae31746f2fd0126fe3150b741c52606bee",
-    "run": "https://github.com/nickdesjardins/autonomous-operation-marketing/actions/runs/49419708573"
+    "commit": "bf2ceec3893c75ef8372e7ce3e1a2624ee7290be",
+    "run": "https://github.com/nickdesjardins/autonomous-operation-marketing/actions/runs/50479138676"
   },
   "quality_failures": []
 }
