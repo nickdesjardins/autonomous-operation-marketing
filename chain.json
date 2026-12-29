@@ -1,12 +1,12 @@
 {
   "version": 2,
   "fingerprint": "299f9cf430e747d9",
-  "tested": "2026-12-22T12:59:54Z",
+  "tested": "2026-12-29T13:59:47Z",
   "chain": [
     "nvidia/nemotron-3.5-super-vl:free"
   ],
   "test": {
-    "started": "2026-12-22T12:58:48Z",
+    "started": "2026-12-29T13:59:02Z",
     "found": [
       "prime-intellect/intellect-4:free",
       "liquid/lfm-3-1.7b:free",
@@ -16,12 +16,12 @@
     ],
     "tested": [
       "nvidia/nemotron-3.5-super-vl:free",
-      "particle-ai/particle-1:free",
+      "z-ai/glm-5.3:free",
       "prime-intellect/intellect-4:free",
       "liquid/lfm-3-1.7b:free"
     ],
     "left_out": [
-      "z-ai/glm-5.3:free"
+      "particle-ai/particle-1:free"
     ],
     "gone": [],
     "cases": [
@@ -45,7 +45,7 @@
         "case": "synthesis",
         "outcome": "answered",
         "correct": true,
-        "seconds": 6.3,
+        "seconds": 8.21,
         "error_type": null
       },
       {
@@ -53,7 +53,7 @@
         "case": "audit-catches",
         "outcome": "answered",
         "correct": true,
-        "seconds": 10.16,
+        "seconds": 18.28,
         "error_type": null
       },
       {
@@ -61,15 +61,15 @@
         "case": "audit-passes",
         "outcome": "answered",
         "correct": true,
-        "seconds": 1.17,
+        "seconds": 1.11,
         "error_type": null
       },
       {
-        "model": "particle-ai/particle-1:free",
+        "model": "z-ai/glm-5.3:free",
         "case": "synthesis",
         "outcome": "no_answer",
         "correct": null,
-        "seconds": 8.24,
+        "seconds": 0.51,
         "error_type": "ProviderError"
       },
       {
@@ -77,7 +77,7 @@
         "case": "synthesis",
         "outcome": "no_answer",
         "correct": null,
-        "seconds": 0.22,
+        "seconds": 0.37,
         "error_type": "ProviderError"
       },
       {
@@ -85,7 +85,7 @@
         "case": "synthesis",
         "outcome": "no_answer",
         "correct": null,
-        "seconds": 29.22,
+        "seconds": 0.3,
         "error_type": "ProviderError"
       }
     ],
@@ -97,14 +97,14 @@
         "errors": {},
         "answered": 3,
         "correct": 3,
-        "median_seconds": 6.3,
-        "slowest_seconds": 10.2,
+        "median_seconds": 8.2,
+        "slowest_seconds": 18.3,
         "verdict": "passed",
         "why": "all_right",
         "placing": "kept"
       },
       {
-        "model": "particle-ai/particle-1:free",
+        "model": "z-ai/glm-5.3:free",
         "calls": 1,
         "no_answer": 1,
         "errors": {
@@ -156,7 +156,7 @@
     "requests": 6
   },
   "job": {
-    "checked": "2026-12-22T12:59:54Z",
+    "checked": "2026-12-29T13:59:47Z",
     "found": [
       "liquid/lfm-3-1.7b:free",
       "nvidia/nemotron-3.5-super-vl:free",
@@ -168,8 +168,8 @@
   },
   "by": {
     "repository": "nickdesjardins/autonomous-operation-marketing",
-    "commit": "bf2ceec3893c75ef8372e7ce3e1a2624ee7290be",
-    "run": "https://github.com/nickdesjardins/autonomous-operation-marketing/actions/runs/51063392492"
+    "commit": "81b3428426f45f4c017f705b20fa1bb961b47af3",
+    "run": "https://github.com/nickdesjardins/autonomous-operation-marketing/actions/runs/52536018793"
   },
   "quality_failures": []
 }
